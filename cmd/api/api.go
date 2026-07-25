@@ -63,7 +63,11 @@ func NewAPIServer(config Config, logger *slog.Logger, gifStore store.GifStore, r
 	}
 }
 
-func (s *APIServer) Run() error {
+const APIPrefix = "/v1"
+
+var legacySunset = time.Date(2026, time.October, 25, 0, 0, 0, 0, time.UTC)
+
+func (s *APIServer) buildRouter() *chi.Mux {
 	router := chi.NewRouter()
 
 	router.Use(
@@ -85,7 +89,14 @@ func (s *APIServer) Run() error {
 	const requestTimeout = 90 * time.Second
 	router.Use(middleware.Timeout(requestTimeout))
 
-	router.Mount("/", s.Routes())
+	router.Mount(APIPrefix, s.Routes())
+	router.Mount("/", s.Routes(middlewares.Deprecated(APIPrefix, legacySunset)))
+
+	return router
+}
+
+func (s *APIServer) Run() error {
+	router := s.buildRouter()
 
 	log := s.Logger.With(slog.String("component", "startup"))
 	routeCount := 0
