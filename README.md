@@ -6,27 +6,34 @@ Every GIF is hand-picked and curated for quality: good resolution, nearly 16:9 a
 
 GIFs are stored on Cloudflare R2 and served via `cdn.gifukai.com`. The API is built with Go and uses Turso (libSQL) as the database.
 
-Full documentation available at [gifukai.com](https://gifukai.com/getting-started/introduction).
+Full documentation available at [gifukai.com](https://gifukai.com/docs).
 
 ## How to use
 
 ```
-GET https://api.gifukai.com/hug
+GET https://api.gifukai.com/v1/hug
 ```
 
 Returns a random GIF for the given action. No API key, no signup, no rate limits ^^
 
+## Versioning
+
+All endpoints live under the `/v1` prefix. The old unprefixed routes
+(`https://api.gifukai.com/hug`) still work but are **deprecated** — they respond
+with `Deprecation`, `Sunset` and `Link` headers pointing at their `/v1`
+successor, and will be removed on **25 October 2026**. Please move to `/v1`.
+
 ## Actions
 
-| Action  | Endpoint                      |
-| ------- | ----------------------------- |
-| `pat`   | https://api.gifukai.com/pat   |
-| `hug`   | https://api.gifukai.com/hug   |
-| `kiss`  | https://api.gifukai.com/kiss  |
-| `cry`   | https://api.gifukai.com/cry   |
-| `sleep` | https://api.gifukai.com/sleep |
+| Action  | Endpoint                         |
+| ------- | -------------------------------- |
+| `pat`   | https://api.gifukai.com/v1/pat   |
+| `hug`   | https://api.gifukai.com/v1/hug   |
+| `kiss`  | https://api.gifukai.com/v1/kiss  |
+| `cry`   | https://api.gifukai.com/v1/cry   |
+| `sleep` | https://api.gifukai.com/v1/sleep |
 
-You can get the full list of actions from `GET /actions`. It returns an
+You can get the full list of actions from `GET /v1/actions`. It returns an
 `actions` object keyed by action name, each carrying `has_types` so clients
 know which actions support the `?type=` filter:
 
@@ -43,14 +50,14 @@ know which actions support the `?type=` filter:
 
 You can filter GIFs by pairing type using the `pairing` query parameter. The first character represents who **does** the action:
 
-| Pairing | Description | Example                                 |
-| ------- | ----------- | --------------------------------------- |
-| `f`     | Solo girl   | https://api.gifukai.com/sleep?pairing=f |
-| `m`     | Solo boy    | https://api.gifukai.com/sleep?pairing=m |
-| `ff`    | Girl > Girl | https://api.gifukai.com/hug?pairing=ff  |
-| `mm`    | Boy > Boy   | https://api.gifukai.com/hug?pairing=mm  |
-| `fm`    | Girl > Boy  | https://api.gifukai.com/kiss?pairing=fm |
-| `mf`    | Boy > Girl  | https://api.gifukai.com/kiss?pairing=mf |
+| Pairing | Description | Example                                    |
+| ------- | ----------- | ------------------------------------------ |
+| `f`     | Solo girl   | https://api.gifukai.com/v1/sleep?pairing=f |
+| `m`     | Solo boy    | https://api.gifukai.com/v1/sleep?pairing=m |
+| `ff`    | Girl > Girl | https://api.gifukai.com/v1/hug?pairing=ff  |
+| `mm`    | Boy > Boy   | https://api.gifukai.com/v1/hug?pairing=mm  |
+| `fm`    | Girl > Boy  | https://api.gifukai.com/v1/kiss?pairing=fm |
+| `mf`    | Boy > Girl  | https://api.gifukai.com/v1/kiss?pairing=mf |
 
 If no pairing is specified, a random GIF from any pairing will be returned.
 
@@ -58,31 +65,33 @@ If no pairing is specified, a random GIF from any pairing will be returned.
 
 You can optionally filter GIFs by a generic `type` query parameter:
 
-| Example                                    | Description             |
-| ------------------------------------------ | ----------------------- |
-| https://api.gifukai.com/kiss?type=mouth    | Only mouth kiss GIFs    |
-| https://api.gifukai.com/kiss?type=cheek    | Only cheek kiss GIFs    |
-| https://api.gifukai.com/kiss?type=forehead | Only forehead kiss GIFs |
-| https://api.gifukai.com/kiss               | All kiss GIFs           |
+| Example                                       | Description             |
+| --------------------------------------------- | ----------------------- |
+| https://api.gifukai.com/v1/kiss?type=mouth    | Only mouth kiss GIFs    |
+| https://api.gifukai.com/v1/kiss?type=cheek    | Only cheek kiss GIFs    |
+| https://api.gifukai.com/v1/kiss?type=forehead | Only forehead kiss GIFs |
+| https://api.gifukai.com/v1/kiss               | All kiss GIFs           |
 
 When `type` is provided, only GIFs with that exact type are returned.
 Type filtering is available only for actions where every GIF is typed.
-Check documentation at [gifukai.com](https://gifukai.com/endpoints/action-types/) for which actions support type filtering.
+Check documentation at [gifukai.com](https://gifukai.com/docs/endpoints/action-types/) for which actions support type filtering.
 
 ## Other endpoints
 
-| Endpoint                      | Description                                           |
-| ----------------------------- | ----------------------------------------------------- |
-| `GET /actions`                | List all available actions                            |
-| `GET /actions/{action}/types` | Check whether an action supports type filtering       |
-| `GET /actions/{action}/count` | Count GIFs for an action (with per-pairing breakdown) |
-| `GET /stats`                  | Total GIFs, actions, animes and size                  |
-| `GET /library`                | Browse GIFs with filters (action, pairing, anime)     |
-| `GET /healthz`                | Health check                                          |
+| Endpoint                         | Description                                       |
+| -------------------------------- | ------------------------------------------------- |
+| `GET /v1/actions`                | List all available actions                        |
+| `GET /v1/actions/{action}/types` | Check whether an action supports type filtering   |
+| `GET /v1/stats`                  | Total GIFs, actions, animes and size              |
+| `GET /v1/library`                | Browse GIFs with filters (action, pairing, anime) |
+| `GET /v1/leaderboard`            | Top contributors                                  |
+| `GET /v1/healthz`                | Health check                                      |
+
+`/v1/stats`, `/v1/library` and `/v1/leaderboard` require an `X-Library-Key` header.
 
 ## Example response
 
-`GET /kiss?type=cheek&pairing=fm` might return:
+`GET /v1/kiss?type=cheek&pairing=fm` might return:
 
 ```json
 {

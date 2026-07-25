@@ -27,7 +27,7 @@ func makeHTTPHandleFunc(f apiFunc) http.HandlerFunc {
 	}
 }
 
-func (s *APIServer) Routes() *chi.Mux {
+func (s *APIServer) Routes(mws ...func(http.Handler) http.Handler) *chi.Mux {
 	h := &handlers.Handler{
 		Store:      s.Store,
 		CDNBaseURL: s.Config.CDNBaseURL,
@@ -35,6 +35,7 @@ func (s *APIServer) Routes() *chi.Mux {
 	}
 
 	r := chi.NewRouter()
+	r.Use(mws...)
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		u.WriteError(w, http.StatusNotFound, "not found")
