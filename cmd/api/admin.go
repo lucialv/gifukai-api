@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/gofrs/uuid"
 	"github.com/lucialv/gifukai-api/cmd/api/handlers"
+	"github.com/lucialv/gifukai-api/pkg/gifmeta"
 	"github.com/lucialv/gifukai-api/pkg/logging"
 	"github.com/lucialv/gifukai-api/pkg/store"
 	u "github.com/lucialv/gifukai-api/pkg/utils"
@@ -160,6 +161,12 @@ func (s *APIServer) uploadGifHandler(w http.ResponseWriter, r *http.Request) err
 		ext = ".gif"
 	}
 	r2Key := fmt.Sprintf("%s/%s%s", policy.Action, id.String(), ext)
+
+	data, err = gifmeta.Stamp(data, id.String())
+	if err != nil {
+		u.WriteError(w, http.StatusBadRequest, err.Error())
+		return nil
+	}
 
 	if err := s.R2Storage.UploadFile(r2Key, data, contentType); err != nil {
 		return fmt.Errorf("failed to upload to R2: %w", err)
