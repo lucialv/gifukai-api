@@ -84,6 +84,33 @@ func parseActions(values []string) []string {
 	return out
 }
 
+// swaps each alias for its real action and hands back the type it locks, if any :3
+func (s *APIServer) resolveActionAliases(actions []string) (resolved []string, aliasType, badRequest string, err error) {
+	seen := make(map[string]struct{}, len(actions))
+	out := make([]string, 0, len(actions))
+	for _, a := range actions {
+		alias, err := s.Store.ResolveAlias(a)
+		if err != nil {
+			return nil, "", "", err
+		}
+		if alias != nil {
+			a = alias.Action
+			if alias.Variant != nil && *alias.Variant != "" {
+				if aliasType != "" && aliasType != *alias.Variant {
+					return nil, "", fmt.Sprintf("aliases need different types: %s and %s", aliasType, *alias.Variant), nil
+				}
+				aliasType = *alias.Variant
+			}
+		}
+		if _, ok := seen[a]; ok {
+			continue
+		}
+		seen[a] = struct{}{}
+		out = append(out, a)
+	}
+	return out, aliasType, "", nil
+}
+
 const maxUploadSize = 15 << 20 // 15 MB
 
 func (s *APIServer) uploadGifHandler(w http.ResponseWriter, r *http.Request) error {
@@ -97,15 +124,27 @@ func (s *APIServer) uploadGifHandler(w http.ResponseWriter, r *http.Request) err
 		u.WriteError(w, http.StatusBadRequest, "at least one action is required")
 		return nil
 	}
-
-	// first action drives type policy + R2 folder, the rest just tag along :3
-	policy, badRequest, err := handlers.ResolveActionTypePolicy(s.Store, actions[0], r.FormValue("type"), false)
+	rawPrimary := actions[0]
+	actions, aliasType, badRequest, err := s.resolveActionAliases(actions)
 	if err != nil {
 		return err
 	}
 	if badRequest != "" {
 		u.WriteError(w, http.StatusBadRequest, badRequest)
 		return nil
+	}
+
+	// first action drives type policy + R2 folder, the rest just tag along :3
+	policy, badRequest, err := handlers.ResolveActionTypePolicy(s.Store, rawPrimary, r.FormValue("type"), false)
+	if err != nil {
+		return err
+	}
+	if badRequest != "" {
+		u.WriteError(w, http.StatusBadRequest, badRequest)
+		return nil
+	}
+	if aliasType != "" {
+		policy.Type = aliasType
 	}
 
 	pairing := handlers.NormalizePairing(r.FormValue("pairing"))
@@ -398,6 +437,20 @@ func (s *APIServer) updateGifActionsHandler(w http.ResponseWriter, r *http.Reque
 	if len(actions) == 0 {
 		u.WriteError(w, http.StatusBadRequest, "at least one action is required")
 		return nil
+	}
+	actions, aliasType, badRequest, err := s.resolveActionAliases(actions)
+	if err != nil {
+		return err
+	}
+	if badRequest != "" {
+		u.WriteError(w, http.StatusBadRequest, badRequest)
+		return nil
+	}
+
+	if aliasType != "" && (gif.Variant == nil || *gif.Variant != aliasType) {
+		if err := s.Store.UpdateGifVariant(gif.ID, &aliasType); err != nil {
+			return fmt.Errorf("failed to update type: %w", err)
+		}
 	}
 
 	if err := s.Store.SetGifActions(gif.ID, actions); err != nil {

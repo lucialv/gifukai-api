@@ -441,12 +441,8 @@ func (c *CachedGifStore) GetAllAliases() ([]ActionAlias, error) {
 	return out, nil
 }
 
-// real actions always win over an alias of the same name :3
 func (c *CachedGifStore) ResolveAlias(name string) (*ActionAlias, error) {
 	d := c.data.Load()
-	if len(d.byAction[name]) > 0 {
-		return nil, nil
-	}
 	if a, ok := d.aliases[name]; ok {
 		return &a, nil
 	}
