@@ -216,6 +216,16 @@ func (h *Handler) ApproveSuggestionHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	action := NormalizeAction(suggestion.Action)
+	alias, err := h.Store.ResolveAlias(action)
+	if err != nil {
+		return err
+	}
+	if alias != nil {
+		action = alias.Action
+		if alias.Variant != nil {
+			suggestion.Variant = alias.Variant
+		}
+	}
 	hasTypes, err := h.Store.ActionHasTypes(action)
 	if err != nil {
 		return err
